@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  eureka:
+    image: registry-image
+    ports:
+      - "8762:8761"
+    container_name: eureka-server
+  mysql:
+    image: mysql:8
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: microservices
+      MYSQL_ROOT_PASSWORD: Niks@9932
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+    container_name: User-service
+    ports:
+      - "8081:8081"  # Fixed to match application.yml
+    depends_on:
+      - mysql
+      - eureka
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/microservices
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Niks@9932
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQL8Dialect
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+
+volumes:
+  mysql_data:
